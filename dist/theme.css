@@ -1,0 +1,37 @@
+.theme-control { display:flex; align-items:center; gap:8px; margin-left:auto; margin-right:20px; color:inherit }
+.theme-control select { padding:6px; font-size:13px; max-width:140px }
+@media (max-width:760px) {
+  .theme-control { margin:0 }
+  .theme-control span,header .status { display:none }
+  .crumb { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+}
+html[data-theme="dark"] {
+  color-scheme:dark;
+  --base:#151b17; --surface:#1e2721; --raised:#29342d; --line:#425248;
+  --ink:#e9f0e7; --muted:#b2c2b4; --accent:#bbd7a3; --selected:#364b38;
+  background:var(--base); color:var(--ink); accent-color:var(--accent);
+}
+[data-theme="dark"] body { background:var(--base); color:var(--ink) }
+[data-theme="dark"] :is(aside,header,dialog,.panel,.stat,.filter,.job-card,.job-prep,.job-empty) {
+  color:var(--ink); background:var(--surface); border-color:var(--line)
+}
+[data-theme="dark"] :is(.jobs-ui,.module-accordion>summary,.crumb strong,.job-card h3) { color:var(--ink) }
+[data-theme="dark"] :is(.crumb,.navgroup,.eyebrow,nav a,.status,.label,.label .ico,.profile small,.intro,.muted,.metric small,.statfoot,.tiny,.dayline,.taskmeta,.taskmeta span,.tasktime,.arrow,.days,.chartnote,.empty,.practicegrid p,.job-meta,.job-muted,.job-company,.job-compare p,.job-prep label) { color:var(--muted) }
+[data-theme="dark"] :is(.task,.lessonrow,.footlink,.profile,.feedback,.job-compare,#module-quiz fieldset) { border-color:var(--line) }
+[data-theme="dark"] :is(.tag,.num,.miniicon,.choice,.avatar,.bar,.job-tabs,.job-tags>span) { background:var(--raised); color:var(--accent); border-color:var(--line) }
+[data-theme="dark"] :is(.filter.sel,nav a.active,nav a:hover,.job-tabs button[aria-pressed="true"]) { background:var(--selected); color:var(--ink); border-color:#76936f }
+[data-theme="dark"] .hero { background:#293c2d; border-color:#455e46 }
+[data-theme="dark"] :is(.hero p,.hero .eyebrow,.jobs-ui a,summary,.footlink,.dailybtn,.feedback strong,.job-compare strong,.lessonrow:hover,.taskname:hover) { color:var(--accent) }
+[data-theme="dark"] .terrain polyline { stroke:#a3c88d }
+[data-theme="dark"] .terrain text { fill:#c1dab1 }
+[data-theme="dark"] :is(.primary,.hero .primary,.checked) { background:var(--accent); color:#19261c }
+[data-theme="dark"] .primary:hover { background:#cfeaba }
+[data-theme="dark"] :is(.secondary,textarea,select,input[type=text],.jobs-ui select,.jobs-ui button,.check:not(.checked)) { color:var(--ink); background:var(--raised); border-color:#708373 }
+[data-theme="dark"] .job-tabs button[aria-pressed="true"] { background:var(--selected); color:var(--accent) }
+[data-theme="dark"] pre { background:#101712; color:#dcecd6 }
+[data-theme="dark"] dialog::backdrop { background:#060b08ba }
+[data-theme="dark"] .weekchart { border-color:var(--line); background:repeating-linear-gradient(to top,transparent 0 30px,var(--line) 31px,transparent 32px) }
+[data-theme="dark"] .weekcol { border-color:#526854; background:repeating-linear-gradient(135deg,#29372b 0 3px,#354837 3px 4px) }
+[data-theme="dark"] .weekcol i { background:#a4c493 }
+[data-theme="dark"] .currentday { color:#ffae78 }
+[data-theme="dark"] :focus-visible { outline:3px solid #e8ad7f; outline-offset:2px }
