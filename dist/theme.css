@@ -36,3 +36,4 @@ html[data-theme="dark"] {
 [data-theme="dark"] .currentday { color:#ffae78 }
 [data-theme="dark"] :focus-visible { outline:3px solid #e8ad7f; outline-offset:2px }
 
+header #language {margin-right:16px;padding:6px;font-size:13px} @media(max-width:760px){header #language{margin-right:0}.theme-control select{max-width:97px}}

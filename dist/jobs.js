@@ -8,7 +8,8 @@
     ['yotta', 'Yotta Labs', 'ashby'],
     ['pluralis-research', 'Pluralis Research', 'ashby'],
     ['quora', 'Quora', 'ashby'],
-    ['mozilla', 'Mozilla', 'greenhouse']
+    ['mozilla', 'Mozilla', 'greenhouse'],
+    ['tenstorrent', 'Tenstorrent', 'greenhouse']
   ].map(([id, name, provider]) => ({id, name, provider}));
 
   function endpoint({id, provider}) {
@@ -30,18 +31,37 @@
   const remote = /\bremote\b|home.based|work.from.home/i;
   const plain = text => String(text || '').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/<[^>]+>/g,' ').replace(/&(?:amp|nbsp);/gi,' ').replace(/\s+/g,' ').trim();
 
+  function workplace(structured, location, description, isRemote) {
+    const type = String(structured || '').toLowerCase();
+    if (type === 'remote' || type === 'hybrid') return type;
+    if (/^on[- ]?site$/.test(type)) return 'onsite';
+    if (/hybrid/i.test(location)) return 'hybrid';
+    const office = /on[- ]?site|office[- ]based|in[- ]office|in[- ]person/i;
+    if (remote.test(location) && office.test(location)) return 'mixed';
+    if (remote.test(location) || isRemote === true) return 'remote';
+    if (office.test(location) || /(?:this (?:role|position|job) (?:is|requires)|workplace(?: type)?[ :]+)\s*(?:an? |fully )?(?:on[- ]?site|in[- ]office|in[- ]person)/i.test(description)) return 'onsite';
+    if (/this (?:role|position) is (?:a )?hybrid/i.test(description)) return 'hybrid';
+    return 'unknown';
+  }
+  function experience(title, internship) {
+    if (advanced.test(title) || /\b(?:engineer|developer) (?:iv|v)\b/i.test(title)) return 'senior';
+    if (starting.test(title) || internship) return 'junior';
+    if (/\b(?:mid(?:dle)?(?:[- ]level)?|intermediate|(?:engineer|developer) (?:ii|2))\b/i.test(title)) return 'middle';
+    return 'unknown';
+  }
+
   function unpack(source, job) {
     if (source.provider === 'greenhouse') {
       return {id:job.internal_job_id || job.id, title:job.title, location:job.location?.name, description:plain(job.content),
-        remote:remote.test(job.location?.name), url:job.absolute_url};
+        workplace:workplace('', job.location?.name || '', plain(job.content)), url:job.absolute_url};
     }
     if (source.provider === 'lever') {
       return {id:job.id, title:job.text, location:job.categories?.location, url:job.hostedUrl,
-        remote:job.workplaceType==='remote' || (!job.workplaceType && remote.test(job.categories?.location)),
+        workplace:workplace(job.workplaceType, job.categories?.location || '', job.descriptionPlain),
         description:[job.descriptionPlain,...(job.lists || []).map(l=>plain(l.content))].join(' ')};
     }
     return {id:job.id, title:job.title, location:[job.location,...(job.secondaryLocations || []).map(l=>l.location)].filter(Boolean).join('; '),
-      description:job.descriptionPlain, remote:job.isListed !== false && (job.workplaceType==='Remote' || (!job.workplaceType && job.isRemote)),
+      description:job.descriptionPlain, hidden:job.isListed === false, workplace:workplace(job.workplaceType, job.location || '', job.descriptionPlain, job.isRemote),
       url:job.jobUrl, internship:job.employmentType==='Intern'};
   }
 
@@ -51,13 +71,13 @@
     const rows = [];
     for (const post of posts) {
       const job = unpack(source, post);
-      if (!job.remote || !job.id || !job.title || !/^https:\/\//i.test(job.url)) continue;
+      if (job.hidden || !job.id || !job.title || !/^https:\/\//i.test(job.url)) continue;
       if (!engineering.test(job.title) || irrelevant.test(job.title)) continue;
       const description = job.description || '';
       const section = description.match(/(?:what we are looking for in you|what we are looking for|who you are)([\s\S]+?)(?=what we offer|benefits|about canonical|$)/i)?.[1];
       if (!systems.test(job.title+' '+(section || description))) continue;
-      const level = advanced.test(job.title) ? 'advanced' : (starting.test(job.title) || job.internship ? 'entry' : 'other');
-      rows.push({key:source.id+'-'+job.id, source:source.id, title:job.title.trim(), location:job.location || 'Remote',
+      const level = experience(job.title,job.internship);
+      rows.push({key:source.id+'-'+job.id, source:source.id, title:job.title.trim(), location:job.location || '—', workplace:job.workplace,
         level, url:job.url, skills:Object.keys(topics).filter(t=>topics[t].test(section || description)), requirements:Boolean(section)});
     }
     return rows;
@@ -67,12 +87,13 @@
     const groups = new Map();
     for (const row of rows) {
       const key = row.source+':'+row.title.toLowerCase().replace(/\s+/g,' ').trim();
-      if (!groups.has(key)) groups.set(key, {...row, group:key, keys:new Set(), postings:new Map()});
+      if (!groups.has(key)) groups.set(key, {...row, group:key, keys:new Set(), formats:new Set(), postings:new Map()});
       const group = groups.get(key);
       group.keys.add(row.key);
+      group.formats.add(row.workplace);
       if (!group.postings.has(row.url)) group.postings.set(row.url, row.location);
     }
-    const rank = {entry:0, other:1, advanced:2};
+    const rank = {junior:0, middle:1, unknown:2, senior:3};
     return [...groups.values()].sort((a,b)=>rank[a.level]-rank[b.level] || a.title.localeCompare(b.title));
   }
   if (typeof window === 'undefined') { module.exports = {sources, endpoint, parse, groupJobs}; return; }
@@ -82,6 +103,7 @@
   };
   const esc = v => String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const options = list => list.map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('');
+  const workLabels = {remote:L("Удалённо","Remote"), onsite:L("В офисе","On-site"), hybrid:L("Гибрид","Hybrid"), mixed:L("Удалённо или в офисе","Remote or on-site"), unknown:L("Формат не указан","Work arrangement unspecified")};
   const sourceNames = Object.fromEntries(sources.map(s=>[s.id,s.name]));
   let generation = 0;
   window.renderJobs = async function(container, mastered = []) {
@@ -89,30 +111,34 @@
     const root = document.createElement('section');
     root.className = 'jobs-ui';
     container.replaceChildren(root);
-    let feeds = store.get('boards-v2', {});
+    let feeds = store.get('boards-v3', {});
     const seen = new Set(store.get('seen', []));
-    let mode = 'new', level = 'start', topic = '', company = '', details = '', limit = 24;
+    let mode = 'new', level = 'all', format = 'all', sort = 'level', topic = '', company = '', details = '', limit = 24;
     let loading = false, failed = new Set(), current = [];
     const wasSeen = job => seen.has(job.group) || [...job.keys].some(k=>seen.has(k));
-    const date = time => new Date(time).toLocaleString('ru-RU', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    const date = time => new Date(time).toLocaleString(document.documentElement.lang, {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
     function card(job, index) {
       const name = sourceNames[job.source], postings = [...job.postings];
-      const levelName = {entry:'Начало карьеры', other:'Смежная роль', advanced:'Опытный специалист'}[job.level];
+      const levelName = {junior:'Junior', middle:'Middle', senior:'Senior', unknown:L("Уровень не указан","Level unspecified")}[job.level];
+      const formats = [...job.formats].map(f=>workLabels[f]).join(' / ');
       const openLink = ([url,region], label) => '<a href="'+esc(url)+'" data-open="'+index+'" target="_blank" rel="noopener noreferrer">'+esc(label || region)+' ↗</a>';
       const locations = [...new Set(job.postings.values())];
-      return '<article class="job-card"><div class="job-company"><span class="job-emblem" aria-hidden="true">'+esc(name[0])+'</span>'+esc(name)+' · '+levelName+'</div><h3>'+esc(job.title)+'</h3><p class="job-muted">'+esc(locations.slice(0,2).join(' · '))+(locations.length>2?' · ещё '+(locations.length-2):'')+'</p><div class="job-tags">'+job.skills.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div><div class="job-actions"><button data-detail="'+index+'" aria-expanded="'+(details===job.group)+'">Сравнить навыки</button>'+openLink(postings[0],'Открыть вакансию')+'</div>'+
-        (postings.length>1?'<details><summary>Объявления по регионам ('+postings.length+')</summary><ul>'+postings.map(p=>'<li>'+openLink(p)+'</li>').join('')+'</ul></details>':'')+
-        (details===job.group?'<div class="job-compare"><b>Навыки из '+(job.requirements?'требований':'описания')+'</b>'+(!job.skills.length?'<p>Темы из учебного маршрута явно не указаны.</p>':job.skills.map(t=>'<div><span>'+esc(t)+'</span><strong>'+(mastered.includes(t)?'Освоено':'В плане')+'</strong></div>').join(''))+'<p>Проверьте опыт и доступные страны в объявлении работодателя.</p></div>':'')+'</article>';
+      return '<article class="job-card"><div class="job-company"><span class="job-emblem" aria-hidden="true">'+esc(name[0])+'</span>'+esc(name)+' · '+levelName+' · '+formats+'</div><h3>'+esc(job.title)+'</h3><p class="job-muted">'+esc(locations.slice(0,2).join(' · '))+(locations.length>2?(' · '+L("ещё","more")+' ')+(locations.length-2):'')+'</p><div class="job-tags">'+job.skills.map(t=>'<span>'+esc(topicLabel(t))+'</span>').join('')+'</div><div class="job-actions"><button data-detail="'+index+'" aria-expanded="'+(details===job.group)+('">'+L("Сравнить навыки","Compare skills")+'</button>')+openLink(postings[0],L("Открыть вакансию","View job"))+'</div>'+
+        (postings.length>1?('<details><summary>'+L("Объявления по регионам","Regional postings")+' (')+postings.length+')</summary><ul>'+postings.map(p=>'<li>'+openLink(p)+'</li>').join('')+'</ul></details>':'')+
+        (details===job.group?('<div class="job-compare"><b>'+L("Навыки из","Skills from the")+' ')+(job.requirements?L("требований","requirements"):L("описания","description"))+'</b>'+(!job.skills.length?('<p>'+L("Темы из учебного маршрута явно не указаны.","The posting does not explicitly mention any course topics.")+'</p>'):job.skills.map(t=>'<div><span>'+esc(topicLabel(t))+'</span><strong>'+(mastered.includes(t)?L("Освоено","Mastered"):L("В плане","To learn"))+'</strong></div>').join(''))+('<p>'+L("Проверьте опыт и доступные страны в объявлении работодателя.","Check the employer's posting for experience requirements and eligible countries.")+'</p></div>'):'')+'</article>';
     }
     function paint() {
-      const groups = groupJobs(sources.flatMap(s=>feeds[s.id]?.rows || []));
-      current = groups.filter(j=>wasSeen(j)===(mode==='seen') && (!company || company===j.source) && (!topic || j.skills.includes(topic)) &&
-        (level==='all' || (level==='entry'?j.level==='entry':j.level!=='advanced')));
-      root.innerHTML = '<div class="job-toolbar"><div class="job-tabs"><button data-tab="new" aria-pressed="'+(mode==='new')+'">Новые</button><button data-tab="seen" aria-pressed="'+(mode==='seen')+'">Просмотренные</button></div><button data-refresh '+(loading?'disabled':'')+'>Обновить ↻</button></div>'+
-        '<div class="job-filters"><select data-level aria-label="Уровень вакансии">'+options([['start','Стартовые и смежные'],['entry','Только начало карьеры'],['all','Все уровни опыта']])+'</select><select data-company aria-label="Работодатель">'+options([['','Все работодатели'],...Object.entries(sourceNames)])+'</select><select data-topic aria-label="Тема вакансии">'+options([['','Все темы'],...Object.keys(topics).map(t=>[t,t])])+'</select></div>'+
-        '<p class="job-meta" role="status">Найдено: '+current.length+' · '+(loading?'Обновляем источники…':failed.size?'Источников недоступно: '+failed.size:'Источники обновлены')+'</p><details class="job-meta"><summary>Источники ('+sources.length+')</summary><ul>'+sources.map(s=>'<li>'+esc(s.name)+' · '+(feeds[s.id]?'проверено '+esc(date(feeds[s.id].checked)):'нет данных')+(failed.has(s.id)?' · сейчас недоступен':'')+'</li>').join('')+'</ul></details>'+
-        '<div class="job-cards">'+(current.length?current.slice(0,limit).map(card).join(''):'<div class="job-empty">'+(loading?'Загружаем объявления…':'По выбранным фильтрам вакансий нет.')+'</div>')+'</div>'+(current.length>limit?'<button class="spacer" data-more>Показать ещё</button>':'');
+      const rows = sources.flatMap(s=>feeds[s.id]?.rows || []);
+      const groups = groupJobs(rows.filter(j=>(level==='all' || level===j.level) && (format==='all' || format===j.workplace || (j.workplace==='mixed' && ['remote','onsite'].includes(format)))));
+      current = groups.filter(j=>wasSeen(j)===(mode==='seen') && (!company || company===j.source) && (!topic || j.skills.includes(topic)));
+      if (sort !== 'level') current.sort((a,b)=>Number(b.formats.has(sort) || b.formats.has('mixed')) - Number(a.formats.has(sort) || a.formats.has('mixed')));
+      root.innerHTML = '<div class="job-toolbar"><div class="job-tabs"><button data-tab="new" aria-pressed="'+(mode==='new')+('">'+L("Новые","New")+'</button><button data-tab="seen" aria-pressed="')+(mode==='seen')+('">'+L("Просмотренные","Viewed")+'</button></div><button data-refresh ')+(loading?'disabled':'')+('>'+L("Обновить","Refresh")+' ↻</button></div>')+
+        ('<div class="job-filters"><select data-level aria-label="'+L("Уровень вакансии","Experience level")+'">')+options([['all',L("Все уровни опыта","All experience levels")],['junior','Junior'],['middle','Middle'],['senior','Senior'],['unknown',L("Уровень не указан","Level unspecified")]])+('</select><select data-format aria-label="'+L("Формат работы","Work arrangement")+'">')+options([['all',L("Все форматы","All work arrangements")],['remote',workLabels.remote],['onsite',workLabels.onsite],['hybrid',workLabels.hybrid],['unknown',workLabels.unknown]])+('</select><select data-sort aria-label="'+L("Сортировка","Sort order")+'">'+options([['level',L('По уровню опыта','By experience level')],['remote',L('Сначала удалённые','Remote first')],['onsite',L('Сначала офисные','On-site first')]])+'</select><select data-company aria-label="'+L("Работодатель","Employer")+'">')+options([['',L("Все работодатели","All employers")],...Object.entries(sourceNames)])+('</select><select data-topic aria-label="'+L("Тема вакансии","Job topic")+'">')+options([['',L("Все темы","All topics")],...Object.keys(topics).map(t=>[t,topicLabel(t)])])+'</select></div>'+
+        ('<p class="job-meta" role="status">'+L("Найдено","Matches")+': ')+current.length+' · '+(loading?L("Обновляем источники…","Refreshing sources…"):failed.size?(L("Источников недоступно","Unavailable sources")+': ')+failed.size:L("Источники обновлены","Sources refreshed"))+('</p><details class="job-meta"><summary>'+L("Источники","Sources")+' (')+sources.length+')</summary><ul>'+sources.map(s=>'<li>'+esc(s.name)+' · '+(feeds[s.id]?(L("проверено","checked")+' ')+esc(date(feeds[s.id].checked)):L("нет данных","no data"))+(failed.has(s.id)?(' · '+L("сейчас недоступен","currently unavailable")):'')+'</li>').join('')+'</ul></details>'+
+        '<div class="job-cards">'+(current.length?current.slice(0,limit).map(card).join(''):'<div class="job-empty">'+(loading?L("Загружаем объявления…","Loading jobs…"):L("По выбранным фильтрам вакансий нет.","No jobs match these filters."))+'</div>')+'</div>'+(current.length>limit?('<button class="spacer" data-more>'+L("Показать ещё","Show more")+'</button>'):'');
       root.querySelector('[data-level]').value=level;
+      root.querySelector('[data-format]').value=format;
+      root.querySelector('[data-sort]').value=sort;
       root.querySelector('[data-company]').value=company;
       root.querySelector('[data-topic]').value=topic;
     }
@@ -127,7 +153,7 @@
         } catch { failed.add(source.id); }
       }));
       if(active!==generation)return;
-      loading=false; store.set('boards-v2',feeds); paint();
+      loading=false; store.set('boards-v3',feeds); paint();
     }
     function markSeen(el) {
       const job=current[Number(el.dataset.open)];
@@ -147,6 +173,8 @@
     });
     root.addEventListener('auxclick',e=>{const link=e.target.closest('a[data-open]');if(link && e.button===1)markSeen(link);});
     root.addEventListener('change',e=>{
+      if(e.target.matches('[data-sort]'))sort=e.target.value;
+      if(e.target.matches('[data-format]'))format=e.target.value;
       if(e.target.matches('[data-level]'))level=e.target.value;
       if(e.target.matches('[data-company]'))company=e.target.value;
       if(e.target.matches('[data-topic]'))topic=e.target.value;
@@ -182,6 +210,8 @@
   `;
   document.head.append(style);
 })();
+
+
 
 
 

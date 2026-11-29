@@ -40,7 +40,7 @@ const moduleChecks = [
 ];
 function openCheck(moduleIndex) {
   const module = C[moduleIndex];
-  const questions = moduleChecks[moduleIndex];
+  const questions = (window.englishQuiz && document.documentElement.lang==="en" ? window.englishQuiz : moduleChecks)[moduleIndex];
   const previous = state.checks[moduleIndex];
   const fields = questions.map(([prompt, options], index) => {
     const ordered = options.map((label, value) => ({label, value}));
@@ -50,9 +50,9 @@ function openCheck(moduleIndex) {
     }
     return '<fieldset><legend>'+esc(prompt)+'</legend>'+ordered.map(({label,value})=>'<label class="choice"><input type="radio" required name="q'+index+'" value="'+value+'">'+esc(label)+'</label>').join('')+'</fieldset>';
   }).join('');
-  modal(dialogTop(module.name)+'<h2>Проверка модуля</h2><p>Ответьте по памяти. После проверки можно разобрать каждый ответ.</p>'+
-    (previous?'<p class="muted">Последний результат: '+previous.score+' из 3.</p>':'')+
-    '<form id="module-quiz">'+fields+'<button class="primary">Проверить ответы</button></form>');
+  modal(dialogTop(module.name)+('<h2>'+L("Проверка модуля","Module quiz")+'</h2><p>'+L("Ответьте по памяти. После проверки можно разобрать каждый ответ.","Answer from memory, then review the explanation for each question.")+'</p>')+
+    (previous?('<p class="muted">'+L("Последний результат","Last score")+': ')+previous.score+(' '+L("из","of")+' 3.</p>'):'')+
+    '<form id="module-quiz">'+fields+('<button class="primary">'+L("Проверить ответы","Check answers")+'</button></form>'));
   $('#module-quiz').onsubmit = event => {
     event.preventDefault();
     const form = new FormData(event.target);
@@ -61,11 +61,11 @@ function openCheck(moduleIndex) {
       const value = Number(form.get('q'+j));
       if (value === 0) score++;
       else state.reviews[moduleIndex+'-'+j] = {step:0,date:today()};
-      return '<section class="feedback"><strong>'+(value===0?'✓ Верно':'Стоит повторить')+'</strong><h3>'+esc(prompt)+'</h3><p>Ваш ответ: '+esc(options[value])+'.</p>'+(value===0?'':'<p>Верный ответ: '+esc(options[0])+'.</p>')+'<p>'+esc(why)+'</p></section>';
+      return '<section class="feedback"><strong>'+(value===0?('✓ '+L("Верно","Correct")):L("Стоит повторить","Review this topic"))+'</strong><h3>'+esc(prompt)+('</h3><p>'+L("Ваш ответ","Your answer")+': ')+esc(options[value])+'.</p>'+(value===0?'':('<p>'+L("Верный ответ","Correct answer")+': ')+esc(options[0])+'.</p>')+'<p>'+esc(why)+'</p></section>';
     }).join('');
     state.checks[moduleIndex]={score,date:today()};
     touch();
     render();
-    modal(dialogTop(module.name)+'<h2>Результат: '+score+' из 3</h2>'+(score<3?'<p>Уроки по ошибкам добавлены в повторение на сегодня.</p>':'<p>Все три ответа верны.</p>')+feedback+'<button class="primary" onclick="closeDialog()">К маршруту</button>');
+    modal(dialogTop(module.name)+('<h2>'+L("Результат","Score")+': ')+score+(' '+L("из","of")+' 3</h2>')+(score<3?('<p>'+L("Уроки по ошибкам добавлены в повторение на сегодня.","Lessons linked to missed questions have been added to today's review.")+'</p>'):('<p>'+L("Все три ответа верны.","All three answers are correct.")+'</p>'))+feedback+('<button class="primary" onclick="closeDialog()">'+L("К маршруту","Back to learning path")+'</button>'));
   };
 }
