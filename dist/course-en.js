@@ -34,8 +34,8 @@ const translations=[
     "title": "Conditions and boundary values",
     "explanation": "Suppose a job queue accepts between 1 and 64 threads, inclusive. The && operator combines two comparisons. Write down the lower and upper bounds in words, then express each as a comparison. Use assert to test your predicate. The program stops at the first assertion that evaluates to false.",
     "task": "Save the code as limits.cpp. Run g++ -std=c++17 -Wall -Wextra limits.cpp -o limits && ./limits. Change the upper bound to 32 and update the checks for 31, 32, and 33. Temporarily replace <= with < and identify the assertion that catches the error.",
-    "check": "Which two adjacent inputs would you test to distinguish n < 32 from n <= 32 at the upper bound?",
-    "answer": "Test 31 and 32. Both conditions accept 31. At 32, only <= returns true. Test 33 separately as the first value above the allowed range."
+    "check": "For which value of n do n < 32 and n <= 32 return different results?",
+    "answer": "Only for n = 32. Both tests accept 31 and both reject 33."
    },
    {
     "title": "Reading and validating input",
@@ -90,7 +90,7 @@ const translations=[
     "title": "Sorting and the median",
     "explanation": "An unusually slow run can noticeably shift the mean. The median comes from the middle of the sorted sample, making it useful for describing a typical run. For an even number of measurements, average the two middle values. Passing the vector by value gives you a working copy to sort.",
     "task": "Add tests for empty input and a single measurement. Calculate the mean and the median of {2, 2, 3, 3, 90}. Explain the difference in one sentence and verify that calling median preserves the original vector's order.",
-    "check": "After the parameter has been initialized, does median need another copy of the vector?",
+    "check": "When median receives a named vector, where is it copied, and does std::sort require another copy of that vector?",
     "answer": "The parameter times already provides the working sequence. Passing a named vector copies it into times, and std::sort then rearranges that copy in place."
    },
    {
@@ -177,7 +177,7 @@ const translations=[
    {
     "title": "Finding files and matching lines",
     "explanation": "Before editing a function, locate its declaration and the programs that call it. find selects files by name. grep can print matching lines along with filenames and line numbers. Quoting the filename pattern lets find interpret the pattern itself.",
-    "task": "Predict how many lines will match. Add a declaration to math.hpp and repeat the search. Update the grep filter to include header files. Record the path and line number of the implementation.",
+    "task": "Predict the number of matching lines. Add a declaration to src/math.hpp, then repeat the search with both source and header extensions included. Record the path and line number of the implementation.",
     "check": "Before adding the header, how many files does find return and how many lines does grep print?",
     "answer": "Two files and three lines. To search both source and header files, pass --include='*.cpp' and --include='*.hpp' to grep."
    },
@@ -237,7 +237,7 @@ const translations=[
    {
     "title": "A branch for an experiment",
     "explanation": "A branch points to a commit in your history. Use a separate branch to modify a compute loop and compare it with the original. Run git branch --show-current to find the current branch name.",
-    "task": "Note the name of your starting branch. On the new branch, add a check for an empty data set and commit the change. Inspect the history with git log --oneline --all --graph.",
+    "task": "Note your starting branch. On the new branch, edit src/main.cpp to test runs == 0 before dividing, write a diagnostic to stderr and return 1 when the divisor is zero. Test runs = 2 and runs = 0, restore runs = 2, then stage and commit the change. Inspect the history with git log --oneline --all --graph.",
     "check": "How do you return to your starting branch after committing the experiment?",
     "answer": "Run git switch followed by the branch name. If you just switched from that branch, git switch - also works."
    },
@@ -286,7 +286,7 @@ const translations=[
    {
     "title": "Lab: compare two versions of an experiment",
     "explanation": "To compare compute kernels, build the old and new versions side by side. git worktree creates another working tree with shared history. A separate build directory in each tree keeps compilation artifacts apart.",
-    "task": "Start in a repository with source code and a passing verify.sh. Create the second working tree, then change the computation in the main tree while preserving the program's output. Build and test both versions using the same instructions. Record the two revisions, input, output and build commands. Before running git worktree remove ../hpc-baseline, check the extra working tree for edits you want to keep.",
+    "task": "Start in a repository where HEAD contains the source and a passing verify.sh. Create the second working tree. In the main tree, change the computation while preserving its result, verify it, and commit it separately. Run bash verify.sh in both trees. For each one, record git rev-parse --short HEAD, the input, output and build commands. Before running git worktree remove ../hpc-baseline, inspect the extra tree and its git status --short.",
     "check": "Why create the second working tree before committing the change?",
     "answer": "It stays at the original commit while the main branch advances. Both versions are available at once, so you can rebuild and compare them independently."
    }
@@ -317,8 +317,8 @@ const translations=[
    },
    {
     "title": "Protecting shared state",
-    "explanation": "Incrementing an ordinary int with ++ involves a read and a write. Concurrent access to the shared counter requires synchronization. std::atomic<int> supports atomic increments.",
-    "task": "Add #include <atomic> to the thread example and insert the snippet in main. Predict the result, then test it with two and three threads.",
+    "explanation": "Incrementing an ordinary int with ++ involves a read and a write. Protect the operation with one shared std::mutex. A std::lock_guard acquires the mutex when constructed and releases it at the end of its scope.",
+    "task": "Add #include <mutex> to the thread example and insert the snippet in main. Verify that the result is 2000. Add a third worker and join all three before printing. Expect 3000.",
     "check": "How can you reduce the number of accesses to the shared counter?",
     "answer": "Count locally in each thread and combine the partial results after join."
    },
@@ -392,7 +392,7 @@ const translations=[
    {
     "title": "Measuring speedup",
     "explanation": "Speedup is the single-thread runtime divided by the runtime with multiple threads. Use a large enough problem, identical compiler flags and several runs for each configuration.",
-    "task": "Build the sum from the previous lesson with a larger workload that still fits in long long. Compare median runtimes. Increase the workload if the timer prints 0.00.",
+    "task": "In the previous lesson's program, set n = 100000000LL and use long long for the loop index and sum. Check the result against n*(n+1)/2. Build with -O2 -fopenmp and name the executable loop. Compare median times for 1, 2 and 4 threads. If the timer lacks resolution, try n = 500000000LL.",
     "check": "What is the speedup if the median runtimes with one and four threads are 1.2 and 0.4 seconds?",
     "answer": "A factor of three. 1.2 / 0.4 = 3."
    },
@@ -577,7 +577,7 @@ const translations=[
     "explanation": "A vector allocated by the caller can retain its storage across repeated calls. resize changes the number of accessible elements. Shrinking the vector preserves its capacity, so growing it again within that capacity needs no new allocation.",
     "task": "Create a separate out vector and pass it to successive calls on [2,5,9], [], and [1,1]. Check for [3,4], [], and [0]. Print size and capacity after each call. Compare a series of calls against a version that creates a fresh temporary vector each time.",
     "check": "Why must input and out refer to different vectors in this function?",
-    "answer": "Calling resize on the second argument would change the input sequence, and output writes could overwrite inputs that are still needed."
+    "answer": "Both arguments refer to the same vector. For nonempty input, resize removes its final input element before any differences are computed, so the loop processes a shortened sequence."
    },
    {
     "title": "Lab: Measure effective bandwidth",
@@ -730,7 +730,7 @@ const translations=[
    {
     "title": "Capstone: A distributed dot product",
     "explanation": "Put a sequential reference implementation, data distribution across MPI processes and a parallel local kernel in one repository. You have already built each part separately. Define the range boundaries, test edge cases and explain the measurements in English.",
-    "task": "Write the reference implementation first, then distribute the two input arrays with MPI_Scatterv. When combining MPI and OpenMP, call MPI_Init_thread with MPI_THREAD_FUNNELED, check the level provided and make MPI calls only from the main thread. Build with mpic++ -O3 -fopenmp. Test empty input, one element, an odd length and P>N. For a=[1,2,3,4,5] and b=[5,4,3,2,1], expect 35. Test 1×1, 1×2 and 2×1 configurations (ranks × threads) within your available core count. In an English README, include commands, correctness tests, communication and computation times, the SIMD report and limitations. As an optional extension, compare distributing the data with generating it locally.",
+    "task": "Write the reference implementation first, then distribute the two input arrays with MPI_Scatterv. When combining MPI and OpenMP, call MPI_Init_thread with MPI_THREAD_FUNNELED, check provided >= MPI_THREAD_FUNNELED on each rank before starting threads and call MPI_Abort if support is insufficient. Only the thread that called MPI_Init_thread may call MPI. Build with mpic++ -O3 -fopenmp main.cpp -o dot. Run two ranks with one thread per rank using OMP_NUM_THREADS=1 mpirun -np 2 ./dot. Test empty input, one element, an odd length and P>N. For a=[1,2,3,4,5] and b=[5,4,3,2,1], expect 35. Test 1×1, 1×2 and 2×1 configurations (ranks × threads) within your available core count. In an English README, include commands, correctness tests, communication and computation times, the SIMD report and limitations. As an optional extension, compare distributing the data with generating it locally.",
     "check": "How can you show that a reported speedup did not come from skipping the last element or leaving communication out of the timing?",
     "answer": "Compare each input chunk element by element with the expected range. Check the final result against the reference for odd lengths and P>N. Time computation separately from the full path including communication, and identify the interval used for each speedup in the README."
    }
