@@ -12,11 +12,11 @@ html[data-theme="dark"] {
   background:var(--base); color:var(--ink); accent-color:var(--accent);
 }
 [data-theme="dark"] body { background:var(--base); color:var(--ink) }
-[data-theme="dark"] :is(aside,header,dialog,.panel,.stat,.filter,.job-card,.job-prep,.job-empty) {
+[data-theme="dark"] :is(aside,header,dialog,.panel,.stat,.filter,.job-card,.job-empty) {
   color:var(--ink); background:var(--surface); border-color:var(--line)
 }
 [data-theme="dark"] :is(.jobs-ui,.module-accordion>summary,.crumb strong,.job-card h3) { color:var(--ink) }
-[data-theme="dark"] :is(.crumb,.navgroup,.eyebrow,nav a,.status,.label,.label .ico,.profile small,.intro,.muted,.metric small,.statfoot,.tiny,.dayline,.taskmeta,.taskmeta span,.tasktime,.arrow,.days,.chartnote,.empty,.practicegrid p,.job-meta,.job-muted,.job-company,.job-compare p,.job-prep label) { color:var(--muted) }
+[data-theme="dark"] :is(.crumb,.navgroup,.eyebrow,nav a,.status,.label,.label .ico,.profile small,.intro,.muted,.metric small,.statfoot,.tiny,.dayline,.taskmeta,.taskmeta span,.tasktime,.arrow,.days,.chartnote,.empty,.practicegrid p,.job-meta,.job-muted,.job-company,.job-compare p) { color:var(--muted) }
 [data-theme="dark"] :is(.task,.lessonrow,.footlink,.profile,.feedback,.job-compare,#module-quiz fieldset) { border-color:var(--line) }
 [data-theme="dark"] :is(.tag,.num,.miniicon,.choice,.avatar,.bar,.job-tabs,.job-tags>span) { background:var(--raised); color:var(--accent); border-color:var(--line) }
 [data-theme="dark"] :is(.filter.sel,nav a.active,nav a:hover,.job-tabs button[aria-pressed="true"]) { background:var(--selected); color:var(--ink); border-color:#76936f }
@@ -35,3 +35,4 @@ html[data-theme="dark"] {
 [data-theme="dark"] .weekcol i { background:#a4c493 }
 [data-theme="dark"] .currentday { color:#ffae78 }
 [data-theme="dark"] :focus-visible { outline:3px solid #e8ad7f; outline-offset:2px }
+
