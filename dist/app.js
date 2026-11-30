@@ -10,25 +10,31 @@ const C=window.course, lessons=C.flatMap((m,i)=>m.lessons.map((l,j)=>({...l,i,j,
 let routeFilter=L("Все темы","All topics"),page='home';
 function nav(ids){return ids.map(k=>'<a href="#'+k+'" class="'+(k===page?'active':'')+'">'+ic(k)+navs[k]+'</a>').join('')}
 function title(t,p){return '<h1>'+t+'</h1><p class="intro">'+p+'</p>'}
-function terrain(){
-const P=(x,y)=>{let z=64*Math.exp(-(((x-.17)/.54)**2+((y+.15)/.56)**2))+38*Math.exp(-(((x+.6)/.48)**2+((y-.4)/.5)**2));return [(220+x*112+y*76).toFixed(2),(142+y*43-x*19-z*1.42).toFixed(2)]};
-let g='';for(let axis=0;axis<2;axis++)for(let n=-18;n<=18;n++){let pts=[];for(let m=-36;m<=36;m++)pts.push((axis?P(n/18,m/36):P(m/36,n/18)).join(','));g+='<polyline points="'+pts.join(' ')+'"/>'}
-const peak=P(.17,-.15);return ('<svg class="terrain" viewBox="0 0 455 212" preserveAspectRatio="xMidYMid slice" aria-label="'+L("Координатная сетка с поверхностью функции","Surface plot on a coordinate grid")+'"><defs><pattern id="dots" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".7" fill="#879b72" opacity=".5"/></pattern></defs><rect width="455" height="212" fill="url(#dots)"/><g fill="none" stroke="#6a835a" stroke-width=".7">')+g+'</g><g stroke="#ed824a" stroke-width="1.4"><path d="M'+peak[0]+' '+peak[1]+'v-25h25" fill="none"/><circle cx="'+peak[0]+'" cy="'+peak[1]+'" r="3.8" fill="#ef8048"/></g><g fill="#68805b" font-size="9" font-family="monospace"><text x="263" y="32">z = f(x,y)</text><text x="404" y="181">x</text><text x="46" y="184">y</text></g><g stroke="#899b79" fill="none" stroke-width="1"><path d="M18 23v-7h7 M429 16h7v7 M18 185v7h7 M429 192h7v-7"/></g></svg>'}
-
 function streak(){let n=0,d=new Date();if(!state.activity[dateKey(d)])d.setDate(d.getDate()-1);while(state.activity[dateKey(d)]){n++;d.setDate(d.getDate()-1)}return n}
 function home(){
-  const current=next();
-  const percent=Math.round(100*state.done.length/lessons.length);
-  const hero=current
-    ? '<div class="eyebrow">'+L("ТЕКУЩИЙ МОДУЛЬ","CURRENT MODULE")+' · '+String(current.i+1).padStart(2,'0')+' / '+String(C.length).padStart(2,'0')+'</div><h2>'+esc(C[current.i].name)+'</h2><p>'+esc(current.title)+' · '+L('Урок','Lesson')+' '+(current.j+1)+' / '+C[current.i].lessons.length+'</p><button class="primary" onclick="openLesson(\''+current.id+'\')">'+(state.done.length?L('Продолжить обучение','Continue learning'):L('Начать обучение','Start learning'))+'</button>'
-    : '<h2>'+L('Маршрут пройден','Learning path complete')+'</h2><p>'+L('Вернитесь к карточкам, чтобы закрепить изученное.','Revisit your review cards to reinforce what you learned.')+'</p><a class="primary" href="#repeat">'+navs.repeat+'</a>';
-  const stat=(icon,label,value,footer)=>'<div class="stat"><div class="label">'+ic(icon)+' '+label+'</div><div class="metric">'+value+'</div>'+footer+'</div>';
-  const cards=C.map((m,i)=>'<button class="panel" style="text-align:left" onclick="toModule('+i+')"><div class="row"><span class="num">'+String(i+1).padStart(2,'0')+'</span>'+ic('arrow')+'</div><h3 style="margin-top:12px">'+esc(m.name)+'</h3><p>'+L('Уроков пройдено','Lessons completed')+': '+state.done.filter(id=>id.startsWith(i+'-')).length+' / '+m.lessons.length+'</p></button>').join('');
-  return title(L('Учебный центр','Learning hub'),L('Ваш маршрут в высокопроизводительные вычисления.','Your path into high-performance computing.'))+'<section class="hero">'+terrain()+hero+'</section><div class="stats">'+
+  const current = next();
+  const percent = Math.round(100 * state.done.length / lessons.length);
+  const moduleName = i => i === 0 ? L('Основы C++','C++ fundamentals') : esc(C[i].name);
+  const number = n => String(n).padStart(2,'0');
+  const hero = current ? `
+    <div class="eyebrow"><i></i>${L('Текущий модуль','Current module')} <span>·</span> ${number(current.i+1)} / ${number(C.length)}</div>
+    <h2>${moduleName(current.i)}</h2>
+    <p>${L('Урок','Lesson')} ${current.j+1} / ${C[current.i].lessons.length} <span>·</span> ${esc(current.title)}</p>
+    <button class="primary" onclick="openLesson('${current.id}')">${state.done.length ? L('Продолжить обучение','Continue learning') : L('Начать обучение','Start learning')} ${ic('arrow')}</button>` : `
+    <h2>${L('Маршрут пройден','Learning path complete')}</h2><p>${L('Вернитесь к карточкам, чтобы закрепить изученное.','Revisit your review cards to reinforce what you learned.')}</p><a class="primary" href="#repeat">${navs.repeat} ${ic('arrow')}</a>`;
+  const stat = (icon,label,value,footer='') => `<div class="stat"><div class="label"><span class="stat-icon">${ic(icon)}</span>${label}</div><div class="metric">${value}</div>${footer}</div>`;
+  const cards = C.map((m,i) => {
+    const completed = m.lessons.filter((_,j)=>state.done.includes(i+'-'+j)).length;
+    return `<button class="module-card" onclick="toModule(${i})">
+      <span class="module-art tint-${i%3}"><span class="module-index">${L('Модуль','Module')} ${number(i+1)}</span><img src="art/module-${i}.png" alt="" loading="lazy"></span>
+      <span class="module-info"><strong>${moduleName(i)}</strong><span class="module-arrow">${ic('arrow')}</span><span class="module-meta">${L('Пройдено','Completed')} ${completed} / ${m.lessons.length}</span><span class="bar"><i style="width:${100*completed/m.lessons.length}%"></i></span></span></button>`;
+  }).join('');
+  return title(L('Учебный центр','Learning hub'),L('Ваш маршрут в высокопроизводительные вычисления.','Your path into high-performance computing.')) +
+    `<section class="hero"><img class="hero-art" src="art/hero.png" alt="" fetchpriority="high"><div class="hero-copy">${hero}</div></section><div class="stats">`+
     stat('route',L('Прогресс маршрута','Course progress'),percent+'%', '<div class="bar"><i style="width:'+percent+'%"></i></div>')+
-    stat('book',L('Пройдено уроков','Lessons completed'),state.done.length+' <small>/ '+lessons.length+'</small>','')+
-    stat('fire',L('Серия занятий','Study streak'),streak()+' <small>'+L('дн.','days')+'</small>','')+
-    '</div><div class="row"><h2 class="sectiontitle">'+navs.route+'</h2><a class="dailybtn" href="#route">'+L('Все модули','All modules')+'</a></div><div class="practicegrid">'+cards+'</div>';
+    stat('book',L('Пройдено уроков','Lessons completed'),state.done.length+' <small>/ '+lessons.length+'</small>')+
+    stat('fire',L('Серия занятий','Study streak'),streak()+' <small>'+L('дн.','days')+'</small>')+
+    `</div><div class="module-heading"><h2 class="sectiontitle">${navs.route}</h2><a class="dailybtn" href="#route">${L('Все модули','All modules')} ${ic('arrow')}</a></div><div class="practicegrid">${cards}</div>`;
 }
 function filters(){return '<div class="filters">'+[L("Все темы","All topics"),...C.map(m=>m.name)].map((n,i)=>'<button class="filter '+(routeFilter===n?'sel':'')+'" onclick="filterTopic('+i+')">'+esc(n)+'</button>').join('')+'</div>'}
 function filterTopic(i){routeFilter=i?C[i-1].name:L("Все темы","All topics");render()}
