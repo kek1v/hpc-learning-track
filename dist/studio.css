@@ -133,4 +133,52 @@ html[data-theme] :is(.hero,aside) :focus-visible { outline-color:#d4c8ff }
   .module-accordion>summary { gap:7px }.module-accordion>summary h2 { font-size:16px }
 }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important } }
+/* Keep the navigation and the lesson list in separate columns. */
+html[data-theme] { --header-height:60px; scroll-padding-top:calc(var(--header-height) + 78px) }
+html[data-theme] header { position:sticky; top:0; z-index:6 }
+.study-dock { position:sticky; top:var(--header-height); z-index:3; margin-block:12px; }
+.dock-inner { background:#4433c7; color:white; border-radius:12px; min-height:54px; padding:8px 12px 8px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; box-shadow:0 8px 16px -9px #18133166 }
+.dock-inner strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:550 }
+html[data-theme] .dock-inner .primary { color:#252233; background:white; border-radius:26px; flex-shrink:0; padding:9px 15px; gap:8px }
+.overview-dock { height:0; margin:0; pointer-events:none }
+.overview-dock .dock-inner { visibility:hidden; opacity:0; transform:translateY(-8px); transition:opacity .18s,transform .18s }
+.overview-dock.pinned .dock-inner { visibility:visible; opacity:1; transform:none; pointer-events:auto }
+@supports (animation-timeline:view()) {
+  @media (prefers-reduced-motion:no-preference) {
+    .lessonrow,.module-card { animation:pass-under linear both; animation-timeline:view(block); animation-range:exit-crossing 0% exit-crossing 100%; view-timeline-inset:calc(var(--header-height) + 52px) 0; transform-origin:50% 0 }
+    @keyframes pass-under { from { scale:1; opacity:1 } to { scale:.96; opacity:.42 } }
+  }
+}
+@media(max-width:760px) {
+  html[data-theme] { --header-height:54px; --drawer:min(185px,30vw) }
+  html[data-theme] aside { top:0; bottom:0; width:var(--drawer); padding:18px 6px; transition:none; overscroll-behavior:contain }
+  .navopen main { margin-left:var(--drawer); min-width:0 }
+  .navopen aside { box-shadow:none }
+  aside .brand { margin:0 3px 22px; gap:1px; font-size:clamp(14px,3vw,22px) }
+  aside .brand .mark { width:24px; margin:0; transform:scale(.7) }
+  aside nav a { overflow-wrap:anywhere }
+  html[data-theme] aside nav a { display:flex; flex-direction:column; align-items:flex-start; gap:4px; padding:7px 5px; font-size:12px }
+  html[data-theme] aside .navgroup { padding-left:5px; font-size:8px }
+  aside nav { margin-bottom:18px }
+  .navopen .profile { padding-inline:2px; flex-wrap:wrap }
+  .navopen #page { padding-inline:10px }
+  .navopen .practicegrid,.navopen .job-cards { grid-template-columns:minmax(0,1fr) }
+  .navopen .job-card,.navopen .panel { min-width:0; overflow-wrap:anywhere }
+  .navopen .job-filters select { max-width:100% }
+  .navopen .module-accordion>summary { flex-wrap:wrap }
+}
+@media(max-width:540px) {
+  .navopen header .crumb,.navopen .dock-inner strong { display:none }
+  .navopen header { padding-inline:6px; gap:4px }
+  .navopen .theme-control { margin-left:auto }
+  .navopen .dock-inner { justify-content:center }
+  .dock-inner { gap:6px; padding:7px 8px; min-height:48px }
+  .dock-inner strong { font-size:12px }
+  .navopen .stats { grid-template-columns:1fr }
+  .navopen .stats .stat { min-height:auto }
+  .navopen .stat .label { min-height:auto; flex-direction:row }
+  .navopen .hero-copy { width:100% }.navopen .hero-art { display:none }
+  .navopen .module-heading { flex-wrap:wrap }
+}
+
 

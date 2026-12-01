@@ -11,6 +11,17 @@ let routeFilter=L("Все темы","All topics"),page='home';
 function nav(ids){return ids.map(k=>'<a href="#'+k+'" class="'+(k===page?'active':'')+'">'+ic(k)+navs[k]+'</a>').join('')}
 function title(t,p){return '<h1>'+t+'</h1><p class="intro">'+p+'</p>'}
 function streak(){let n=0,d=new Date();if(!state.activity[dateKey(d)])d.setDate(d.getDate()-1);while(state.activity[dateKey(d)]){n++;d.setDate(d.getDate()-1)}return n}
+function learningBar(onOverview=false){
+  const current = next();
+  const label = current
+    ? (state.done.length ? L('Продолжить обучение','Continue learning') : L('Начать обучение','Start learning'))
+    : navs.repeat;
+  const action = current
+    ? `<button class="primary" onclick="openLesson('${current.id}')">${label} ${ic('arrow')}</button>`
+    : `<a class="primary" href="#repeat">${label} ${ic('arrow')}</a>`;
+  const caption = current ? esc(current.title) : L('Маршрут пройден','Learning path complete');
+  return `<div class="study-dock ${onOverview?'overview-dock':''}"><div class="dock-inner"><strong>${caption}</strong>${action}</div></div>`;
+}
 function home(){
   const current = next();
   const percent = Math.round(100 * state.done.length / lessons.length);
@@ -30,7 +41,7 @@ function home(){
       <span class="module-info"><strong>${moduleName(i)}</strong><span class="module-arrow">${ic('arrow')}</span><span class="module-meta">${L('Пройдено','Completed')} ${completed} / ${m.lessons.length}</span><span class="bar"><i style="width:${100*completed/m.lessons.length}%"></i></span></span></button>`;
   }).join('');
   return title(L('Учебный центр','Learning hub'),L('Ваш маршрут в высокопроизводительные вычисления.','Your path into high-performance computing.')) +
-    `<section class="hero"><img class="hero-art" src="art/hero.png" alt="" fetchpriority="high"><div class="hero-copy">${hero}</div></section><div class="stats">`+
+    `<section class="hero"><img class="hero-art" src="art/hero.png" alt="" fetchpriority="high"><div class="hero-copy">${hero}</div></section>${learningBar(true)}<div class="stats">`+
     stat('route',L('Прогресс маршрута','Course progress'),percent+'%', '<div class="bar"><i style="width:'+percent+'%"></i></div>')+
     stat('book',L('Пройдено уроков','Lessons completed'),state.done.length+' <small>/ '+lessons.length+'</small>')+
     stat('fire',L('Серия занятий','Study streak'),streak()+' <small>'+L('дн.','days')+'</small>')+
@@ -63,7 +74,7 @@ function routeView(skills=false) {
     const test=skills?'':'<button class="secondary spacer" onclick="openCheck('+i+(')">'+L("Проверка модуля","Module quiz")+' · ')+(score===undefined?L("3 вопроса","3 questions"):score+' / 3')+'</button>';
     return '<section class="panel"><details class="module-accordion" '+(routeFilter!==L("Все темы","All topics")||activeModule===i?'open':'')+'><summary><span class="num">'+String(i+1).padStart(2,'0')+'</span><h2>'+esc(module.name)+'</h2><span class="tag module-count">'+count+' / '+items.length+'</span></summary>'+rows+test+'</details></section>';
   }).join('');
-  return title(navs[page],skills?L("Отмечайте навыки, которые можете применить самостоятельно.","Check the skills you can apply independently."):lessons.length+(' '+L("уроков в девяти модулях. После практики проверьте себя без подсказок.","lessons across nine modules. After practice, test yourself without hints.")))+filters()+'<div class="stack">'+sections+'</div>';
+  return title(navs[page],skills?L("Отмечайте навыки, которые можете применить самостоятельно.","Check the skills you can apply independently."):lessons.length+(' '+L("уроков в девяти модулях. После практики проверьте себя без подсказок.","lessons across nine modules. After practice, test yourself without hints.")))+(skills?'':learningBar())+filters()+'<div class="stack">'+sections+'</div>';
 }
 function toggleSkill(id,input){
   state.skills=state.skills.filter(x=>x!==id);
@@ -110,7 +121,7 @@ function schedule(id,ok){let r=state.reviews[id];r.step=ok?Math.min(4,r.step+1):
 function reviewCard(id){let l=lesson(id);modal(dialogTop((L("Повторение","Review")+' · ')+C[l.i].name)+'<h2>'+esc(l.title)+'</h2><p>'+esc(l.check)+('</p><details><summary>'+L("Показать ответ","Show answer")+'</summary><p>')+esc(l.answer)+'</p></details><div class="row spacer"><button class="secondary" onclick="reviewResult(\''+id+('\',false)">'+L("Повторить завтра","Review tomorrow")+'</button><button class="primary" onclick="reviewResult(\'')+id+('\',true)">'+L("Вспомнил","I remembered")+'</button></div>'))}
 function reviewResult(id,ok){schedule(id,ok);closeDialog();render()}
 function repeatView(){let entries=Object.entries(state.reviews).sort((a,b)=>a[1].date.localeCompare(b[1].date));return title(L("Повторение","Review"),L("Первое повторение — через день после урока. Успешные ответы увеличивают интервал до 3, 7, 14 и 30 дней.","Your first review is one day after the lesson. Successful recalls extend the interval to 3, 7, 14 and 30 days."))+('<section class="panel spacer"><div class="paneltop"><h2>'+L("Карточки для повторения","Review cards")+'</h2><span class="tag">'+L("На сегодня","Due today")+': ')+due().length+'</span></div>'+(entries.map(([id,r])=>'<button class="lessonrow" onclick="reviewCard(\''+id+'\')"><span>'+esc(lesson(id).title)+'</span><span class="tag">'+(r.date<=today()?L("Сегодня","Today"):r.date)+'</span></button>').join('')||('<p class="empty">'+L("Завершите первый урок или добавьте запись в журнал ошибок. Здесь появится вопрос для самопроверки.","Complete a lesson or log an error to add a review question here.")+'</p>'))+'</section>'}
-function render(){let old=page;page=location.hash.slice(1)||'home';if(!Object.hasOwn(navs,page))page='home';if(old!==page){window.scrollTo(0,0);if(page!=='route')routeFilter=L("Все темы","All topics")}document.body.classList.remove('navopen');$('#learn').innerHTML=nav(['home','route','journal','repeat','skills']);$('#career').innerHTML=nav(['jobs']);$('#crumb').textContent=navs[page];$('#page').innerHTML=page==='home'?home():page==='route'?routeView():page==='skills'?routeView(true):page==='journal'?journal():page==='repeat'?repeatView()
+function render(){let old=page;page=location.hash.slice(1)||'home';if(!Object.hasOwn(navs,page))page='home';if(old!==page){window.scrollTo(0,0);if(page!=='route')routeFilter=L("Все темы","All topics")}$('#learn').innerHTML=nav(['home','route','journal','repeat','skills']);$('#career').innerHTML=nav(['jobs']);$('#crumb').textContent=navs[page];$('#page').innerHTML=page==='home'?home():page==='route'?routeView():page==='skills'?routeView(true):page==='journal'?journal():page==='repeat'?repeatView()
 :title(L("Вакансии","Jobs"),L("Выберите уровень и формат работы, затем сравните требования со своими навыками.","Choose an experience level and work arrangement, then compare the requirements with your skills."))+'<div id="joblist" class="spacer"></div>';if(page==='jobs')window.renderJobs($('#joblist'),C.filter((m,i)=>m.skills.slice(0,3).every((_,j)=>state.skills.includes(i+'-'+j))).map(m=>m.topicKey || m.name))}
-window.addEventListener('hashchange',render);$('.menu').onclick=()=>document.body.classList.toggle('navopen');dialog.addEventListener('click',e=>{if(e.target===dialog){let r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeDialog()}});render();
+window.addEventListener('hashchange',render);dialog.addEventListener('click',e=>{if(e.target===dialog){let r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeDialog()}});render();
 
